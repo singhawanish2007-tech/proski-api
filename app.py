@@ -1,9 +1,11 @@
 import os
 import pickle
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 import numpy as np
 from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 MODEL_PATH = os.environ.get("PROSKI_MODEL_PATH", "rf_smote_expanded.pkl")
@@ -38,7 +40,12 @@ class ProSkiInput(BaseModel):
     job_proski: float = Field(..., ge=0.0, le=1.0)
 
 
-@app.get("/")
+@app.get("/", include_in_schema=False)
+def home():
+    return FileResponse(Path(__file__).resolve().parent / "index.html")
+
+
+@app.get("/health")
 def health():
     return {
         "status": "ok",

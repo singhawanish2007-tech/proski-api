@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ProSki Hiring-Stage Predictor · Live FastAPI Demo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Outfit:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f4f8fd;
+      --navy: #0b1933;
+      --cobalt: #1d4ed8;
+      --cyan: #0891b2;
+      --emerald: #059669;
+      --amber: #d97706;
+      --ink: #0f172a;
+      --muted: #5f7088;
+      --border: rgba(15, 23, 42, 0.11);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 12% 10%, rgba(29, 78, 216, 0.09), transparent 42%),
+        radial-gradient(circle at 88% 85%, rgba(8, 145, 178, 0.10), transparent 45%),
+        var(--bg);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand h1 {
+      font-family: "Outfit", system-ui, sans-serif;
+      font-size: 1.15rem;
+      color: var(--navy);
+      letter-spacing: -0.01em;
+    }
+
+    .badge {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.72rem;
+      font-weight: 500;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #e0f2fe;
+      color: #0369a1;
+      border: 1px solid rgba(8, 145, 178, 0.25);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--muted);
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: #ffffff;
+      border: 1px solid var(--border);
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #94a3b8;
+    }
+    .dot.online { background: var(--emerald); box-shadow: 0 0 8px rgba(5, 150, 105, 0.6); }
+    .dot.error { background: #dc2626; }
+
+    .docs-link {
+      text-decoration: none;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--cobalt);
+      background: #eff6ff;
+      border: 1px solid rgba(29, 78, 216, 0.22);
+      padding: 7px 14px;
+      border-radius: 10px;
+      transition: background 0.15s ease, transform 0.15s ease;
+    }
+    .docs-link:hover { background: #dbeafe; transform: translateY(-1px); }
+
+    main {
+      width: 100%;
+      max-width: 1120px;
+      margin: 28px auto;
+      padding: 0 20px;
+      flex: 1;
+    }
+
+    .intro {
+      margin-bottom: 22px;
+    }
+    .intro h2 {
+      font-family: "Outfit", system-ui, sans-serif;
+      font-size: 1.75rem;
+      color: var(--navy);
+      margin-bottom: 6px;
+    }
+    .intro p {
+      color: var(--muted);
+      font-size: 0.94rem;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1.15fr;
+      gap: 22px;
+      align-items: start;
+    }
+
+    @media (max-width: 860px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+
+    .glass-card {
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.96), rgba(240, 247, 255, 0.92));
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 24px;
+      box-shadow: 0 14px 36px rgba(11, 25, 51, 0.06);
+    }
+
+    .neural-slab {
+      background: linear-gradient(145deg, #0d2144 0%, #09152b 52%, #0c2f4a 100%);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      border-radius: 18px;
+      padding: 24px;
+      color: #f8fafc;
+      box-shadow: 0 18px 42px rgba(9, 21, 43, 0.24);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+    }
+
+    .endpoint-tag {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.78rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--navy);
+    }
+    .method {
+      background: var(--emerald);
+      color: #fff;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 0.72rem;
+    }
+
+    .presets {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+    .preset-btn {
+      font-family: inherit;
+      font-size: 0.76rem;
+      font-weight: 600;
+      padding: 6px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--navy);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .preset-btn:hover {
+      border-color: var(--cobalt);
+      color: var(--cobalt);
+      background: #eff6ff;
+    }
+
+    .field {
+      margin-bottom: 18px;
+    }
+    .field-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .field label {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--navy);
+    }
+    .num-input {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.88rem;
+      font-weight: 600;
+      width: 78px;
+      padding: 5px 8px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      text-align: right;
+      color: var(--cobalt);
+      background: #ffffff;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--cobalt);
+      cursor: pointer;
+      height: 6px;
+    }
+
+    .range-hint {
+      display: flex;
+      justify-content: space-between;
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.7rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .submit-btn {
+      width: 100%;
+      margin-top: 8px;
+      padding: 13px 18px;
+      border: none;
+      border-radius: 12px;
+      font-family: inherit;
+      font-size: 0.94rem;
+      font-weight: 700;
+      color: #ffffff;
+      background: linear-gradient(90deg, var(--navy), var(--cobalt));
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+      box-shadow: 0 8px 20px rgba(29, 78, 216, 0.25);
+    }
+    .submit-btn:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 10px 24px rgba(29, 78, 216, 0.34); }
+    .submit-btn:disabled { opacity: 0.65; cursor: wait; }
+
+    .helper-note {
+      margin-top: 14px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .slab-label {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.72rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #7dd3fc;
+    }
+
+    .http-pill {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.72rem;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(5, 150, 105, 0.2);
+      border: 1px solid rgba(52, 211, 153, 0.45);
+      color: #6ee7b7;
+    }
+    .http-pill.err {
+      background: rgba(220, 38, 38, 0.2);
+      border-color: rgba(248, 113, 113, 0.45);
+      color: #fca5a5;
+    }
+
+    .result-hero {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 16px 18px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      margin-bottom: 20px;
+    }
+
+    .stage-name {
+      font-family: "Outfit", system-ui, sans-serif;
+      font-size: 1.55rem;
+      font-weight: 700;
+      color: #ffffff;
+      margin-top: 3px;
+    }
+
+    .mapped-meta {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.78rem;
+      color: #cbd5e1;
+      margin-top: 4px;
+    }
+
+    .top-prob {
+      text-align: right;
+      flex-shrink: 0;
+    }
+    .top-prob-val {
+      font-family: "Outfit", system-ui, sans-serif;
+      font-size: 1.9rem;
+      font-weight: 700;
+      color: #38bdf8;
+      line-height: 1;
+    }
+    .top-prob-lbl {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.68rem;
+      color: #94a3b8;
+      margin-top: 4px;
+      text-transform: uppercase;
+    }
+
+    .bars-title {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #94a3b8;
+      margin-bottom: 10px;
+    }
+
+    .bar-row {
+      margin-bottom: 10px;
+    }
+    .bar-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      margin-bottom: 4px;
+      color: #e2e8f0;
+    }
+    .bar-head span:last-child {
+      font-family: "IBM Plex Mono", monospace;
+      color: #cbd5e1;
+    }
+    .bar-track {
+      width: 100%;
+      height: 8px;
+      background: rgba(255, 255, 255, 0.09);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    details {
+      margin-top: 16px;
+      border-top: 1px solid rgba(148, 163, 184, 0.18);
+      padding-top: 12px;
+    }
+    summary {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.76rem;
+      color: #7dd3fc;
+      cursor: pointer;
+      user-select: none;
+    }
+    pre {
+      margin-top: 10px;
+      background: rgba(2, 6, 23, 0.55);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      border-radius: 10px;
+      padding: 12px;
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.74rem;
+      color: #cbd5e1;
+      overflow-x: auto;
+      line-height: 1.45;
+    }
+
+    .disclaimer {
+      margin-top: 20px;
+      padding: 12px 16px;
+      border-radius: 12px;
+      background: #fffbeb;
+      border: 1px solid rgba(217, 119, 6, 0.3);
+      color: #92400e;
+      font-size: 0.82rem;
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    footer {
+      text-align: center;
+      padding: 14px 20px 22px;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>ProSki Hiring-Stage Predictor</h1>
+      <span class="badge">v1 · 3-Input Live API</span>
+    </div>
+    <div class="header-actions">
+      <div class="status-pill" id="statusPill">
+        <span class="dot" id="statusDot"></span>
+        <span id="statusText">Checking API...</span>
+      </div>
+      <a class="docs-link" href="/docs" target="_blank" rel="noopener noreferrer">Open Swagger /docs ↗</a>
+    </div>
+  </header>
+
+  <main>
+    <div class="intro">
+      <h2>Live FastAPI Candidate Stage Predictor</h2>
+      <p>Enter decimal ProSki scores (0.01–0.98) to query the deployed 3-input model in real time.</p>
+    </div>
+
+    <div class="grid">
+      <!-- Left: Input Card -->
+      <section class="glass-card">
+        <div class="card-header">
+          <div class="endpoint-tag">
+            <span class="method">POST</span>
+            <span>/predict</span>
+          </div>
+          <span style="font-size: 0.76rem; color: var(--muted);">JSON Payload</span>
+        </div>
+
+        <div class="presets">
+          <button type="button" class="preset-btn" onclick="applyPreset(0.45, 0.42, 0.41)">Typical (0.45 / 0.42 / 0.41)</button>
+          <button type="button" class="preset-btn" onclick="applyPreset(0.78, 0.82, 0.65)">Strong Fit (0.78 / 0.82 / 0.65)</button>
+          <button type="button" class="preset-btn" onclick="applyPreset(0.25, 0.22, 0.58)">Low Match (0.25 / 0.22 / 0.58)</button>
+        </div>
+
+        <form id="predictForm">
+          <div class="field">
+            <div class="field-top">
+              <label for="generic">generic_proski</label>
+              <input class="num-input" id="genericNum" type="number" min="0.01" max="0.98" step="0.01" value="0.45" />
+            </div>
+            <input id="generic" type="range" min="0.01" max="0.98" step="0.01" value="0.45" />
+            <div class="range-hint"><span>0.01</span><span>0.50</span><span>0.98</span></div>
+          </div>
+
+          <div class="field">
+            <div class="field-top">
+              <label for="candidate">candidate_proski</label>
+              <input class="num-input" id="candidateNum" type="number" min="0.01" max="0.98" step="0.01" value="0.42" />
+            </div>
+            <input id="candidate" type="range" min="0.01" max="0.98" step="0.01" value="0.42" />
+            <div class="range-hint"><span>0.01</span><span>0.50</span><span>0.98</span></div>
+          </div>
+
+          <div class="field">
+            <div class="field-top">
+              <label for="job">job_proski</label>
+              <input class="num-input" id="jobNum" type="number" min="0.01" max="0.98" step="0.01" value="0.41" />
+            </div>
+            <input id="job" type="range" min="0.01" max="0.98" step="0.01" value="0.41" />
+            <div class="range-hint"><span>0.01</span><span>0.50</span><span>0.98</span></div>
+          </div>
+
+          <button type="submit" class="submit-btn" id="submitBtn">Run Live Prediction</button>
+          <p class="helper-note">
+            Sends a live <code>POST /predict</code> request directly to this FastAPI server. First request after 15 minutes of inactivity may take ~30 seconds while Render wakes up.
+          </p>
+        </form>
+      </section>
+
+      <!-- Right: Live Response Slab -->
+      <section class="neural-slab">
+        <div class="card-header">
+          <span class="slab-label">Live Model Response</span>
+          <span class="http-pill" id="httpBadge">READY</span>
+        </div>
+
+        <div class="result-hero">
+          <div>
+            <div class="slab-label" style="color: #94a3b8;">Predicted Stage</div>
+            <div class="stage-name" id="predictedStage">—</div>
+            <div class="mapped-meta" id="mappedScore">mapped_score: —</div>
+          </div>
+          <div class="top-prob">
+            <div class="top-prob-val" id="topProbVal">—</div>
+            <div class="top-prob-lbl">Top Stage Prob</div>
+          </div>
+        </div>
+
+        <div class="bars-title">7-Stage Class Probabilities</div>
+        <div id="probBars"></div>
+
+        <details open>
+          <summary>Raw JSON Response</summary>
+          <pre id="rawJson">Click "Run Live Prediction" to query /predict.</pre>
+        </details>
+      </section>
+    </div>
+
+    <div class="disclaimer">
+      <strong>Note:</strong> Use as a ranking &amp; screening aid only — not for automated rejection.
+      <span>Lightweight 3-input v1 live demo (separate from full-feature ExtraTrees v2 research model).</span>
+    </div>
+  </main>
+
+  <footer>
+    Awanish Singh · BSc IT (TY), Ghanshyamdas Saraf College · AI/ML OJT, ProPMO Services (Batch PSP-GSC-2627-B2)
+  </footer>
+
+  <script>
+    const pairs = [
+      ["generic", "genericNum"],
+      ["candidate", "candidateNum"],
+      ["job", "jobNum"],
+    ];
+
+    pairs.forEach(([rangeId, numId]) => {
+      const r = document.getElementById(rangeId);
+      const n = document.getElementById(numId);
+      r.addEventListener("input", () => { n.value = parseFloat(r.value).toFixed(2); });
+      n.addEventListener("input", () => {
+        const v = Math.min(0.98, Math.max(0.01, parseFloat(n.value) || 0.01));
+        r.value = v.toFixed(2);
+      });
+    });
+
+    function applyPreset(g, c, j) {
+      document.getElementById("generic").value = g.toFixed(2);
+      document.getElementById("genericNum").value = g.toFixed(2);
+      document.getElementById("candidate").value = c.toFixed(2);
+      document.getElementById("candidateNum").value = c.toFixed(2);
+      document.getElementById("job").value = j.toFixed(2);
+      document.getElementById("jobNum").value = j.toFixed(2);
+      runPrediction();
+    }
+
+    function barColor(stage) {
+      if (stage === "Selected for the Job" || stage === "HR round" || stage === "Second Round Technical") {
+        return "linear-gradient(90deg, #059669, #10b981)";
+      }
+      if (stage === "Not a Fit" || stage === "On Hold") {
+        return "linear-gradient(90deg, #d97706, #f59e0b)";
+      }
+      return "linear-gradient(90deg, #2563eb, #06b6d4)";
+    }
+
+    async function checkHealth() {
+      const dot = document.getElementById("statusDot");
+      const text = document.getElementById("statusText");
+      try {
+        const res = await fetch("/health");
+        if (!res.ok) throw new Error();
+        const data = await res.json();
+        dot.classList.add("online");
+        text.textContent = data.model_loaded ? "API Online · Model Loaded" : "API Online";
+      } catch {
+        dot.classList.add("error");
+        text.textContent = "API Waking / Offline";
+      }
+    }
+
+    async function runPrediction() {
+      const btn = document.getElementById("submitBtn");
+      const httpBadge = document.getElementById("httpBadge");
+      const payload = {
+        generic_proski: parseFloat(document.getElementById("genericNum").value),
+        candidate_proski: parseFloat(document.getElementById("candidateNum").value),
+        job_proski: parseFloat(document.getElementById("jobNum").value),
+      };
+
+      btn.disabled = true;
+      btn.textContent = "Predicting...";
+      httpBadge.className = "http-pill";
+      httpBadge.textContent = "LOADING...";
+
+      try {
+        const res = await fetch("/predict", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+
+        if (!res.ok) {
+          throw new Error(JSON.stringify(data, null, 2));
+        }
+
+        httpBadge.textContent = "200 OK";
+        document.getElementById("predictedStage").textContent = data.predicted_stage ?? "—";
+        document.getElementById("mappedScore").textContent = `mapped_score: ${data.mapped_score ?? "—"}`;
+        document.getElementById("rawJson").textContent = JSON.stringify(data, null, 2);
+
+        const entries = Object.entries(data.class_probabilities || {}).sort((a, b) => b[1] - a[1]);
+        const topPct = entries.length ? (entries[0][1] * 100).toFixed(1) + "%" : "—";
+        document.getElementById("topProbVal").textContent = topPct;
+
+        const container = document.getElementById("probBars");
+        container.innerHTML = entries.map(([stage, prob]) => {
+          const pct = (prob * 100).toFixed(1);
+          return `
+            <div class="bar-row">
+              <div class="bar-head">
+                <span>${stage}</span>
+                <span>${pct}%</span>
+              </div>
+              <div class="bar-track">
+                <div class="bar-fill" style="width: ${Math.max(prob * 100, 0.8)}%; background: ${barColor(stage)};"></div>
+              </div>
+            </div>
+          `;
+        }).join("");
+      } catch (err) {
+        httpBadge.className = "http-pill err";
+        httpBadge.textContent = "ERROR";
+        document.getElementById("rawJson").textContent = err.message || "Request failed.";
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Run Live Prediction";
+      }
+    }
+
+    document.getElementById("predictForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      runPrediction();
+    });
+
+    checkHealth();
+    runPrediction();
+  </script>
+</body>
+</html>
